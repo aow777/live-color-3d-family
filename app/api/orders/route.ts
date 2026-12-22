@@ -1,10 +1,12 @@
 import { handle, HttpError, requestOrigin } from "@/lib/http";
+import { takeRateLimit } from "@/lib/rate-limit";
 import { parseCustomer } from "@/lib/customer";
 import { createOrderFromDraft } from "@/lib/store";
 import { notifyPaid } from "@/lib/notify";
 
 export async function POST(request: Request) {
   return handle(async () => {
+    takeRateLimit("orders", 40, 10 * 60 * 1000);
     const body = (await request.json()) as {
       draftId?: string;
       customer?: unknown;

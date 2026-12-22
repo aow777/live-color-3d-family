@@ -12,6 +12,14 @@ test("the direct-pay script does not ship a fallback shop-desk password", async 
   assert.doesNotMatch(text, /ADMIN_PASSWORD=\S+/);
 });
 
+test("a 3MF that inflates past the shop limit is refused", async () => {
+  const zip = new JSZip();
+  zip.file("3D/3dmodel.model", "0".repeat(9 * 1024 * 1024));
+  const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" });
+  assert.ok(bytes.byteLength < 1024 * 1024);
+  await assert.rejects(() => parse3mf(bytes), /expands too far/);
+});
+
 test("a 3MF with too many inner files is refused before it is expanded", async () => {
   const zip = new JSZip();
   for (let i = 0; i < 70; i++) zip.file(`part-${i}.txt`, "x");

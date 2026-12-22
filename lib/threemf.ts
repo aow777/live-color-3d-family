@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { assertZipExpansion } from "./zip-guard";
 import { shopPrinter, type ShopPrinterId } from "./printers";
 import type { Filament } from "./types";
 import { decodeFilamentSlot, encodeFilamentSlot } from "./paint-color";
@@ -337,7 +338,9 @@ async function readZipText(file: JSZip.JSZipObject, budget: { used: number }): P
 }
 
 export async function parse3mf(bytes: ArrayBuffer | Uint8Array): Promise<ParsedModel> {
-  const zip = await JSZip.loadAsync(bytes);
+  const packed = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  assertZipExpansion(packed);
+  const zip = await JSZip.loadAsync(packed);
   const entries = Object.values(zip.files).filter((file) => !file.dir);
   if (entries.length > MAX_ZIP_ENTRIES) throw new Error("This 3MF has too many files inside.");
   let declaredTotal = 0;
