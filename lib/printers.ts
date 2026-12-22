@@ -1,6 +1,10 @@
 import type { Filament } from "./types";
 
-export type ShopPrinterId = "h3c" | "p3c";
+/**
+ * Active shop printers. Add another id here later, then put its definition in
+ * `printerCatalog` and list it in `activePrinterIds`. Only P3C is active now.
+ */
+export type ShopPrinterId = "p3c";
 
 export type ShopPrinter = {
   id: ShopPrinterId;
@@ -18,25 +22,10 @@ export type ShopPrinter = {
   blurb: string;
 };
 
-/**
- * Real build volumes. The H3C figure is the published 330 × 320 × 325 mm bed
- * (length × width × height). The P3C is the 256 mm cube used by that class.
- * Mix rows stay on Bambu Studio's 2-or-3 spool rule. The H3C's 9 is the
- * SwapTek / AMS 3H tool count, not a fourth ingredient in one mix.
- */
-export const shopPrinters: Record<ShopPrinterId, ShopPrinter> = {
-  h3c: {
-    id: "h3c",
-    name: "Bambu Lab H3C",
-    bedX: 330,
-    bedY: 320,
-    bedZ: 325,
-    maxPhysical: 9,
-    maxMixes: 64,
-    maxComponents: 3,
-    settingsId: "Bambu Lab H3C 0.4 nozzle",
-    blurb: "SwapTek switches 9 tools. The AMS 3H holds 9 spools. A mix still uses 2 or 3 of them.",
-  },
+export const defaultPrinterId: ShopPrinterId = "p3c";
+
+/** Known printer definitions. Only ids in `activePrinterIds` are offered. */
+export const printerCatalog: Record<ShopPrinterId, ShopPrinter> = {
   p3c: {
     id: "p3c",
     name: "Bambu Lab P3C",
@@ -47,22 +36,27 @@ export const shopPrinters: Record<ShopPrinterId, ShopPrinter> = {
     maxMixes: 64,
     maxComponents: 3,
     settingsId: "Bambu Lab P3C 0.4 nozzle",
-    blurb: "256 mm cube. Same Bambu AMS mix rules as an A1 or P1: 2 or 3 spools in each mix.",
+    blurb: "256 mm cube. Bambu AMS mix rules: 2 or 3 spools in each mix.",
   },
 };
 
+export const activePrinterIds: readonly ShopPrinterId[] = ["p3c"];
+
+export const shopPrinters: Record<ShopPrinterId, ShopPrinter> = Object.fromEntries(
+  activePrinterIds.map((id) => [id, printerCatalog[id]]),
+) as Record<ShopPrinterId, ShopPrinter>;
+
 export function shopPrinter(id: string | undefined | null): ShopPrinter {
-  if (id === "p3c") return shopPrinters.p3c;
-  return shopPrinters.h3c;
+  if (id && isShopPrinterId(id)) return shopPrinters[id];
+  return shopPrinters[defaultPrinterId];
 }
 
 export function isShopPrinterId(value: string | undefined | null): value is ShopPrinterId {
-  return value === "h3c" || value === "p3c";
+  return activePrinterIds.includes(value as ShopPrinterId);
 }
 
 export function printerShortName(id: ShopPrinterId): string {
-  if (id === "h3c") return "H3C";
-  return "P3C";
+  return shopPrinters[id].name.replace("Bambu Lab ", "");
 }
 
 export function fitsPrinter(size: { x: number; y: number; z: number }, printer: ShopPrinter): boolean {

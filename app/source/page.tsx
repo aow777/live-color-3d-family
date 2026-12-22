@@ -19,7 +19,7 @@ export default function SourcePage() {
         reimplemented here. No CthulHue file was copied.
       </p>
       <p>
-        Libraries: three.js, three-mesh-bvh, and JSZip, all MIT. Bambu Lab, the H3C, and PLA color names are their
+        Libraries: three.js, three-mesh-bvh, and JSZip, all MIT. Bambu Lab and PLA color names are their
         owners’ trademarks. STLWKR is not affiliated with Bambu Lab or Labcraft Studio.
       </p>
       <p>

@@ -11,7 +11,7 @@ Because the measured-mix table is part of this networked shop, the source of the
 
 `paint_color` values follow the public TriangleSelector encoding used by Bambu Studio and PrusaSlicer. That codec was reimplemented here. Slot 1 is `4`, slot 2 is `8`, and later slots use the escape nibble.
 
-Bambu PLA names and the stocked hex colors are product colors. This family copy stocks Bambu PLA Palette CMYKW. Bambu Lab, Bambu Studio, and H3C are trademarks of their owners. STLWKR is not affiliated with them.
+Bambu PLA names and the stocked hex colors are product colors. This family copy stocks Bambu PLA Palette CMYKW. Bambu Lab and Bambu Studio are trademarks of their owners. STLWKR is not affiliated with them.
 
 This repository is a friends-and-family test copy of https://github.com/aow777/live-color-3d. The original `main` branch is not modified by this copy.
 

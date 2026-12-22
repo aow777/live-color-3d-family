@@ -21,16 +21,16 @@ test("direct-pay orders land in the shop desk with a downloadable painted 3MF", 
     tris: welded.tris,
     paint,
     filaments: palette,
-    bed: { x: 330, y: 320, z: 325 },
+    bed: { x: 256, y: 256, z: 256 },
     mode: "bambu",
-    printer: "h3c",
+    printer: "p3c",
   });
   const draft = await createDraft({
     modelName: "Example star",
     source: "catalog",
     catalogId: "example-star",
     bytes,
-    printerId: "h3c",
+    printerId: "p3c",
   });
   const order = await createOrderFromDraft({
     draftId: draft.id,

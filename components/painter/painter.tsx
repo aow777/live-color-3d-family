@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { mixLimits } from "@/lib/limits";
 import { meshStats } from "@/lib/mesh";
-import { fitsPrinter, isShopPrinterId, paintedToolheads, printerShortName, scaleToFitFactor, shopPrinter, shopPrinters, type ShopPrinterId } from "@/lib/printers";
+import { fitsPrinter, paintedToolheads, scaleToFitFactor, shopPrinter, type ShopPrinterId } from "@/lib/printers";
 import { restoreTheme, toggleTheme } from "@/lib/theme";
 import { addMix, shadeRamp } from "@/lib/mixes";
 import { galleryFor, paletteSwatches } from "@/lib/mixer";
@@ -35,7 +35,7 @@ export function Painter() {
   const [symmetry, setSymmetry] = useState<"off" | "x" | "y">("off");
   const [outline, setOutline] = useState(false);
   const [mode, setMode] = useState<PrinterMode>("bambu");
-  const [printerId, setPrinterId] = useState<ShopPrinterId>("h3c");
+  const [printerId, setPrinterId] = useState<ShopPrinterId>("p3c");
   const [fitAsk, setFitAsk] = useState<{ factor: number; tooBig: boolean; colors: number } | null>(null);
   const [theme, setTheme] = useState<"day" | "night">("day");
   const [modelName, setModelName] = useState("Painted model");
@@ -110,8 +110,7 @@ export function Painter() {
         if (!shopRes.ok) throw new Error(shopJson.error || "The shop palette didn't load.");
         if (cancel) return;
         setShop(shopJson);
-        const savedPrinter = localStorage.getItem("stlwkr-printer");
-        const initialPrinter = isShopPrinterId(savedPrinter) ? savedPrinter : shopJson.pricing.printerId || "h3c";
+        const initialPrinter = shopJson.pricing.printerId || "p3c";
         setPrinterId(initialPrinter);
         printerRef.current = initialPrinter;
         restoreTheme();
@@ -430,26 +429,10 @@ export function Painter() {
             <Button key={face} type="button" variant="outline" className="h-9 capitalize" onClick={() => viewRef.current?.setView(face)}>{face}</Button>
           ))}
         </div>
-        <p className="font-mono text-[10px] tracking-[0.18em] text-primary">PRINTER</p>
-        {(Object.keys(shopPrinters) as ShopPrinterId[]).map((id) => (
-          <Button
-            key={id}
-            type="button"
-            variant={printerId === id ? "default" : "outline"}
-            className="h-9"
-            onClick={() => {
-              setPrinterId(id);
-              localStorage.setItem("stlwkr-printer", id);
-            }}
-          >
-            {printerShortName(id)}
-          </Button>
-        ))}
-        <p className="text-[11px] text-muted-foreground">{chosen.blurb}</p>
         <p className="font-mono text-[10px] tracking-[0.18em] text-primary">SLICER</p>
         <Button type="button" variant="default" className="h-9">Bambu Studio</Button>
         <p className="text-[11px] text-muted-foreground">
-          {`${chosen.name}: ${limits.maxPhysical} spools, ${limits.maxMixes} mixes, 2 or 3 CMYKW spools each. Bed ${chosen.bedX} × ${chosen.bedY} × ${chosen.bedZ} mm.`}
+          {`${limits.maxMixes} mixes, 2 or 3 CMYKW spools each.`}
         </p>
         <Button type="button" variant="outline" className="h-9" onClick={downloadSwatches} disabled={busy}>Swatch tiles</Button>
       </aside>
@@ -522,20 +505,6 @@ export function Painter() {
           <Button key={value} type="button" variant={symmetry === value ? "default" : "outline"} className="h-10" onClick={() => setSymmetry(value)}>{value === "off" ? "Mirror off" : value === "x" ? "Left/right" : "Front/back"}</Button>
         ))}
         <Button type="button" variant={outline ? "default" : "outline"} className="h-10" onClick={() => setOutline((on) => !on)}>Outline</Button>
-        {(Object.keys(shopPrinters) as ShopPrinterId[]).map((id) => (
-          <Button
-            key={id}
-            type="button"
-            variant={printerId === id ? "default" : "outline"}
-            className="h-10 lg:hidden"
-            onClick={() => {
-              setPrinterId(id);
-              localStorage.setItem("stlwkr-printer", id);
-            }}
-          >
-            {printerShortName(id)}
-          </Button>
-        ))}
         <Button type="button" variant="outline" className="h-10" onClick={() => setParts(viewRef.current?.parts() ?? [])}>Parts</Button>
         <Button
           type="button"
@@ -612,10 +581,10 @@ export function Painter() {
         <div className="glass absolute top-20 right-3 left-3 z-30 rounded-2xl p-4 text-sm sm:left-auto sm:w-96" data-testid="fit-warning">
           <p>
             {fitAsk.tooBig
-              ? `This page is bigger than the ${chosen.name} (${chosen.bedX} × ${chosen.bedY} × ${chosen.bedZ} mm). Scale it to ${Math.round(fitAsk.factor * 100)}% so it fits, or send this size and William can split it.`
+              ? `This page is bigger than the print bed. Scale it to ${Math.round(fitAsk.factor * 100)}% so it fits, or send this size and William can split it.`
               : null}{" "}
             {fitAsk.colors > chosen.maxPhysical
-              ? `This coloring uses ${fitAsk.colors} colors. The ${chosen.name} has ${chosen.maxPhysical} toolheads, so the file keeps ${chosen.maxPhysical}. You can still send it.`
+              ? `This coloring uses ${fitAsk.colors} colors. The printer can load ${chosen.maxPhysical} at once, so the file keeps ${chosen.maxPhysical}. You can still send it.`
               : null}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">

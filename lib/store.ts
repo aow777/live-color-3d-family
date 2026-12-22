@@ -190,7 +190,7 @@ export async function createDraft(input: {
   exportMode?: PrinterMode;
 }) {
   const pricing = await getPricing();
-  const printer = shopPrinter(input.printerId ?? pricing.printerId);
+  const printer = shopPrinter(pricing.printerId);
   const quote = await priceBytes(input.bytes, printer.id);
   const id = newId("qt");
   const draft: Draft = {
@@ -260,7 +260,7 @@ async function rewriteDraftFile(id: string, printerId: ShopPrinterId, scale: num
 }
 
 export async function retargetDraft(id: string, printerId: ShopPrinterId) {
-  if (!isShopPrinterId(printerId)) throw new HttpError(400, "Pick the H3C or the P3C.");
+  if (!isShopPrinterId(printerId)) throw new HttpError(400, "That printer is not active in this shop.");
   return rewriteDraftFile(id, printerId, 1);
 }
 
@@ -322,7 +322,7 @@ export async function createOrderFromDraft(input: {
     throw new HttpError(409, "The quote changed. Review the new total before submitting.");
   }
   if (!quote.fitsBed && !input.oversizedAck) {
-    throw new HttpError(400, `This model may not fit the ${quote.bed.printer}. Confirm that before submitting.`);
+    throw new HttpError(400, "This model may not fit the print bed. Confirm that before submitting.");
   }
   const order: Order = {
     id: newId("wk"),

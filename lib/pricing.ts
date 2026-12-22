@@ -23,7 +23,7 @@ export function quotePrint(stats: MeshStats, filaments: Filament[], config: Pric
     {
       label: "Shop base",
       cents: config.baseCents,
-      note: `Placeholder. Covers setup on the ${printer.name}.`,
+      note: "Placeholder. Covers shop setup.",
     },
     {
       label: `Material, about ${grams.toFixed(1)} g`,

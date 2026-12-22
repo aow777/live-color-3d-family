@@ -45,7 +45,7 @@ function projectSettings(
   filaments: Filament[],
   bed: { x: number; y: number; z: number },
   mode: "bambu",
-  printer: ShopPrinterId = "h3c",
+  printer: ShopPrinterId = "p3c",
 ): string {
   const count = Math.max(1, filaments.length);
   const anyMix = filaments.some((filament) => filament.mixed);
@@ -192,7 +192,7 @@ export async function buildPainted3mf(input: {
   /** Uniform scale applied before the model is centered on the bed. */
   scale?: number;
 }): Promise<Uint8Array> {
-  const printer = input.printer ?? "h3c";
+  const printer = input.printer ?? "p3c";
   const mode = "bambu";
   void input.mode;
   const scale = input.scale && input.scale > 0 && input.scale < 1 ? input.scale : 1;

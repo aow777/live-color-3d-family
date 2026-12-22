@@ -2,7 +2,7 @@
 
 This repository is a friends-and-family test copy of [Live Color 3D](https://github.com/aow777/live-color-3d). The original `main` branch stays untouched.
 
-Customers color a model with Bambu PLA Palette CMYKW, get a quote for the H3C or P3C, and submit a **Pay William directly** order. There is no Stripe, PayPal, or card checkout. William reviews the order on the shop desk, downloads the painted 3MF, and prints it.
+Customers color a model with Bambu PLA Palette CMYKW, get a quote, and submit a **Pay William directly** order. There is no Stripe, PayPal, or card checkout. William reviews the order on the shop desk, downloads the painted 3MF, and prints it. The shop desk keeps the Bambu printer and bed size.
 
 The painter, quote, and shop desk come from the original shop. See `NOTICE.md` for attribution, including the Bambu measured-mix table under AGPL-3.0.
 
@@ -28,7 +28,7 @@ npm run build
 | --- | --- |
 | Shop-desk password | `ADMIN_PASSWORD` (8+ characters). On Grok Build Apps, set this in app secrets. |
 | Real prices | Shop desk → Prices. Seed rates are placeholders. |
-| Default Bambu machine | Shop desk → Prices. H3C or P3C only. |
+| Print bed | Shop desk → Prices. The active printer is the 256 mm cube. |
 | Catalog models | Shop desk → Catalog. The coin and star are examples. |
 
 The customer pages are public. `/admin` stays behind `ADMIN_PASSWORD`.

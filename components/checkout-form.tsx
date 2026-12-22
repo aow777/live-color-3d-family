@@ -129,7 +129,7 @@ export function CheckoutForm({ id }: { id: string }) {
         {!draft.quote.fitsBed && (
           <label className="flex items-start gap-2 text-sm note">
             <input type="checkbox" className="mt-1" checked={ack} onChange={(event) => setAck(event.target.checked)} />
-            This model may not fit the {draft.quote.bed.printer}. I still want William to see the order.
+            This model may not fit the print bed. I still want William to see the order.
           </label>
         )}
         {error && (

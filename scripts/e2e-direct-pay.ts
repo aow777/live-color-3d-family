@@ -35,7 +35,10 @@ async function main() {
   assert.equal(payment.direct, true);
   assert.equal(payment.stripe, undefined);
   const printers = Object.keys((await import("../lib/printers")).shopPrinters);
-  assert.deepEqual(printers.sort(), ["h3c", "p3c"]);
+  assert.deepEqual(printers, ["p3c"]);
+  const pricingNow = shop.data.pricing as { printerId: string; bedX: number; bedY: number; bedZ: number };
+  assert.equal(pricingNow.printerId, "p3c");
+  assert.deepEqual([pricingNow.bedX, pricingNow.bedY, pricingNow.bedZ], [256, 256, 256]);
 
   const stl = await readFile(new URL("../public/catalog/example-coin.stl", import.meta.url));
   const welded = weldPositions(parseStl(stl.buffer.slice(stl.byteOffset, stl.byteOffset + stl.byteLength)));
@@ -60,12 +63,12 @@ async function main() {
     filaments,
     bed: { x: pricing.bedX, y: pricing.bedY, z: pricing.bedZ },
     mode: "bambu",
-    printer: "h3c",
+    printer: "p3c",
   });
 
   const form = new FormData();
   form.set("file", new Blob([bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer]), "example-coin.3mf");
-  form.set("meta", JSON.stringify({ modelName: "Example coin", source: "catalog", catalogId: "example-coin", printerId: "h3c" }));
+  form.set("meta", JSON.stringify({ modelName: "Example coin", source: "catalog", catalogId: "example-coin" }));
   const draftRes = await fetch(base + "/api/drafts", { method: "POST", body: form });
   const draft = (await draftRes.json()) as { id: string; quote: { totalCents: number; colors: number }; error?: string };
   assert.equal(draftRes.status, 200, draft.error);
@@ -115,7 +118,13 @@ async function main() {
   assert.ok(saved[0] === 0x50 && saved[1] === 0x4b, "3MF should be a zip");
   const zip = await JSZip.loadAsync(saved);
   const root = await zip.file("3D/3dmodel.model")!.async("string");
+  const settings = JSON.parse(await zip.file("Metadata/project_settings.config")!.async("string")) as {
+    printer_model: string;
+    printable_height: string;
+  };
   assert.match(root, /BambuStudio-/);
+  assert.equal(settings.printer_model, "Bambu Lab P3C");
+  assert.equal(settings.printable_height, "256");
   const parsed = await parse3mf(saved);
   assert.ok(parsed.filaments.some((filament) => filament.mixed));
   console.log("direct-pay end-to-end passed", orderId);

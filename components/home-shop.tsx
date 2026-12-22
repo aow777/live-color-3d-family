@@ -10,7 +10,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { CatalogModel, Filament, PricingConfig } from "@/lib/types";
 import type { PaymentOffer } from "@/lib/payments";
 import { brand } from "@/lib/brand";
-import { isShopPrinterId, shopPrinters, type ShopPrinterId } from "@/lib/printers";
 
 type Model = CatalogModel & { url: string };
 type Shop = {
@@ -26,13 +25,6 @@ export function HomeShop() {
   const [error, setError] = useState("");
   const [uploadError, setUploadError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [printerId, setPrinterId] = useState<ShopPrinterId>("h3c");
-
-  useEffect(() => {
-    const saved = localStorage.getItem("stlwkr-printer");
-    if (isShopPrinterId(saved)) setPrinterId(saved);
-  }, []);
-
   useEffect(() => {
     fetch("/api/shop")
       .then(async (response) => {
@@ -76,7 +68,7 @@ export function HomeShop() {
         <ol className="glass grid gap-3 rounded-3xl p-5 text-sm text-foreground/80">
           <li>1. Open a page, or bring your own blank model</li>
           <li>2. Color it with a pencil or a finger</li>
-          <li>3. Pick the H3C or the P3C, then pay William directly</li>
+          <li>3. Get a quote, then pay William directly</li>
         </ol>
       </section>
 
@@ -92,23 +84,6 @@ export function HomeShop() {
       {error && <p className="text-destructive">{error}</p>}
 
       <section id="pages" className="grid gap-4">
-        <div className="glass flex flex-wrap items-center gap-2 rounded-3xl p-4">
-          <p className="mr-2 text-sm">Print it on</p>
-          {(Object.keys(shopPrinters) as ShopPrinterId[]).map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={cn(buttonVariants({ variant: printerId === id ? "default" : "outline" }), "h-11 px-4")}
-              onClick={() => {
-                setPrinterId(id);
-                localStorage.setItem("stlwkr-printer", id);
-              }}
-            >
-              {shopPrinters[id].name.replace("Bambu Lab ", "")}
-            </button>
-          ))}
-          <p className="w-full text-sm text-muted-foreground">{shopPrinters[printerId].blurb}</p>
-        </div>
         <div className="flex items-end justify-between gap-3">
           <div>
             <h2 className="font-heading text-2xl">Pages to color</h2>

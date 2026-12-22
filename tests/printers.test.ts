@@ -3,7 +3,17 @@ import test from "node:test";
 import { mixLimits } from "../lib/limits";
 import { quotePrint } from "../lib/pricing";
 import { addMix } from "../lib/mixes";
-import { fitsPrinter, paintedToolheads, scaleToFitFactor, shopPrinters } from "../lib/printers";
+import {
+  activePrinterIds,
+  defaultPrinterId,
+  fitsPrinter,
+  isShopPrinterId,
+  paintedToolheads,
+  printerCatalog,
+  scaleToFitFactor,
+  shopPrinter,
+  shopPrinters,
+} from "../lib/printers";
 import { buildPainted3mf } from "../lib/threemf";
 import type { PricingConfig } from "../lib/types";
 import JSZip from "jszip";
@@ -19,65 +29,62 @@ const rates: PricingConfig = {
   wallThicknessMm: 1.2,
   infill: 0.15,
   minimumGrams: 1,
-  printerId: "h3c",
-  printerName: "Bambu Lab H3C",
-  bedX: 330,
-  bedY: 320,
-  bedZ: 325,
+  printerId: "p3c",
+  printerName: "Bambu Lab P3C",
+  bedX: 256,
+  bedY: 256,
+  bedZ: 256,
   bedPlaceholder: false,
 };
 
-test("H3C uses the published bed and 9 tools, P3C stays a 256 mm cube", () => {
-  assert.deepEqual(
-    [shopPrinters.h3c.bedX, shopPrinters.h3c.bedY, shopPrinters.h3c.bedZ, shopPrinters.h3c.maxPhysical],
-    [330, 320, 325, 9],
-  );
-  assert.equal(shopPrinters.h3c.maxComponents, 3);
+test("P3C is the only active printer and uses a 256 mm cube", () => {
+  assert.deepEqual([...activePrinterIds], ["p3c"]);
+  assert.equal(defaultPrinterId, "p3c");
+  assert.deepEqual(Object.keys(shopPrinters), ["p3c"]);
+  assert.deepEqual(Object.keys(printerCatalog), ["p3c"]);
   assert.deepEqual([shopPrinters.p3c.bedX, shopPrinters.p3c.bedY, shopPrinters.p3c.bedZ], [256, 256, 256]);
   assert.equal(shopPrinters.p3c.maxComponents, 3);
-  assert.equal(mixLimits("bambu", "h3c").maxPhysical, 9);
   assert.equal(mixLimits("bambu", "p3c").maxPhysical, 32);
-  assert.equal(Object.keys(shopPrinters).sort().join(","), "h3c,p3c");
-  assert.equal(mixLimits("bambu", "h3c").maxComponents, 3);
+  assert.equal(isShopPrinterId("p3c"), true);
+  assert.equal(isShopPrinterId("h3c"), false);
+  assert.equal(shopPrinter("h3c").id, "p3c");
+  assert.equal(shopPrinter(undefined).bedX, 256);
 });
 
-test("a 300 mm cube fits the H3C and not the P3C", () => {
+test("a 300 mm cube does not fit the active 256 mm bed and can scale to fit", () => {
   const cube = { x: 300, y: 300, z: 300 };
-  assert.equal(fitsPrinter(cube, shopPrinters.h3c), true);
   assert.equal(fitsPrinter(cube, shopPrinters.p3c), false);
-  assert.equal(scaleToFitFactor(cube, shopPrinters.h3c), 1);
   const scaled = scaleToFitFactor(cube, shopPrinters.p3c);
   assert.ok(scaled < 1);
   assert.ok(300 * scaled <= shopPrinters.p3c.bedX + 0.5);
+  assert.equal(fitsPrinter({ x: 200, y: 200, z: 200 }, shopPrinters.p3c), true);
 });
 
-test("an oversized model is warned on both printers and can scale to fit", () => {
+test("an oversized model is warned on the active printer and can scale to fit", () => {
   const huge = { triangles: 12, volumeMm3: 1000, areaMm2: 600, sizeMm: { x: 400, y: 100, z: 100 } };
-  const h3c = quotePrint(huge, [{ name: "Jade White", hex: "#FFFFFF", line: "PLA Basic" }], rates);
-  assert.equal(h3c.fitsBed, false);
-  assert.equal(h3c.printerId, "h3c");
-  assert.ok(h3c.scaleToFit < 1);
-  assert.ok(400 * h3c.scaleToFit <= 330);
-  const p3c = quotePrint(huge, [{ name: "Jade White", hex: "#FFFFFF", line: "PLA Basic" }], { ...rates, printerId: "p3c" });
-  assert.equal(p3c.fitsBed, false);
-  assert.equal(p3c.bed.printer, "Bambu Lab P3C");
-  assert.equal(p3c.bed.x, 256);
+  const quote = quotePrint(huge, [{ name: "White", hex: "#FFFFFF", line: "PLA Palette" }], rates);
+  assert.equal(quote.fitsBed, false);
+  assert.equal(quote.printerId, "p3c");
+  assert.equal(quote.bed.printer, "Bambu Lab P3C");
+  assert.equal(quote.bed.x, 256);
+  assert.ok(quote.scaleToFit < 1);
+  assert.ok(400 * quote.scaleToFit <= 256);
   const small = quotePrint(
     { ...huge, sizeMm: { x: 20, y: 20, z: 20 } },
-    [{ name: "Jade White", hex: "#FFFFFF", line: "PLA Basic" }],
-    { ...rates, printerId: "p3c" },
+    [{ name: "White", hex: "#FFFFFF", line: "PLA Palette" }],
+    rates,
   );
   assert.equal(small.fitsBed, true);
   assert.equal(small.scaleToFit, 1);
 });
 
-test("the painted 3MF names the selected Bambu printer", async () => {
+test("the painted 3MF names the active P3C printer", async () => {
   const bytes = await buildPainted3mf({
     name: "P3C",
     verts: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
     tris: new Uint32Array([0, 1, 2]),
     paint: new Uint8Array([1]),
-    filaments: [{ name: "Jade White", hex: "#FFFFFF", line: "PLA Basic" }],
+    filaments: [{ name: "White", hex: "#FFFFFF", line: "PLA Palette" }],
     bed: { x: shopPrinters.p3c.bedX, y: shopPrinters.p3c.bedY, z: shopPrinters.p3c.bedZ },
     mode: "bambu",
     printer: "p3c",
@@ -93,12 +100,7 @@ test("the painted 3MF names the selected Bambu printer", async () => {
   assert.ok(settings.printable_area.includes("256x256"));
 });
 
-test("this family copy offers only the H3C and P3C", async () => {
-  const { isShopPrinterId, shopPrinter } = await import("../lib/printers");
-  assert.equal(isShopPrinterId("u1"), false);
-  assert.equal(isShopPrinterId("h3c"), true);
-  assert.equal(isShopPrinterId("p3c"), true);
-  assert.equal(shopPrinter("u1").id, "h3c");
+test("Bambu mixing still refuses a fourth spool", () => {
   const refused = addMix(
     [
       { name: "Cyan", hex: "#0090DA", line: "PLA Palette" },
@@ -109,7 +111,7 @@ test("this family copy offers only the H3C and P3C", async () => {
     [1, 2, 3, 4],
     [25, 25, 25, 25],
     "bambu",
-    "h3c",
+    "p3c",
   );
   assert.ok("error" in refused);
   assert.equal(

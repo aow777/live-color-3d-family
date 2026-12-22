@@ -49,6 +49,6 @@ test("Bambu measured mixing still builds CMYKW gallery colors", () => {
 
 test("the shop printer list stays on Bambu machines", () => {
   assert.equal(isShopPrinterId("u1"), false);
-  assert.equal(isShopPrinterId("h3c"), true);
+  assert.equal(isShopPrinterId("h3c"), false);
   assert.equal(isShopPrinterId("p3c"), true);
 });

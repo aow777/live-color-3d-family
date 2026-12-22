@@ -1,5 +1,4 @@
 import { handle, HttpError } from "@/lib/http";
-import { isShopPrinterId } from "@/lib/printers";
 import { createDraft } from "@/lib/store";
 import { parse3mf, assertMeshLimits } from "@/lib/threemf";
 import { meshStats } from "@/lib/mesh";
@@ -30,7 +29,6 @@ export async function POST(request: Request) {
       source,
       catalogId: meta.catalogId ? String(meta.catalogId).slice(0, 48) : undefined,
       bytes,
-      printerId: isShopPrinterId(meta.printerId) ? meta.printerId : undefined,
       exportMode: "bambu",
     });
     return Response.json(draft);

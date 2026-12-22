@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatMoney } from "@/lib/pricing";
-import { shopPrinters, type ShopPrinterId } from "@/lib/printers";
+import { shopPrinters } from "@/lib/printers";
 import type { CatalogModel, Filament, Order, PricingConfig } from "@/lib/types";
 
 type Tab = "orders" | "catalog" | "filaments" | "prices";
@@ -364,16 +364,11 @@ function Prices() {
       }}
     >
       <div className="grid gap-2 md:col-span-2">
-        <Label>Printer</Label>
-        <div className="flex flex-wrap gap-2">
-          {(Object.keys(shopPrinters) as ShopPrinterId[]).map((id) => (
-            <Button key={id} type="button" variant={pricing.printerId === id ? "default" : "outline"} className="h-11" onClick={() => setPricing({ ...pricing, printerId: id })}>
-              {shopPrinters[id].name}
-            </Button>
-          ))}
-        </div>
+        <Label>Print bed</Label>
         <p className="text-sm text-muted-foreground">
-          {shopPrinters[pricing.printerId || "h3c"].blurb} Bed {shopPrinters[pricing.printerId || "h3c"].bedX} × {shopPrinters[pricing.printerId || "h3c"].bedY} × {shopPrinters[pricing.printerId || "h3c"].bedZ} mm. This is the default for new colorings. A customer can still pick the other Bambu machine before they submit.
+          {shopPrinters[pricing.printerId] ? shopPrinters[pricing.printerId].name : shopPrinters.p3c.name}. Bed{" "}
+          {(shopPrinters[pricing.printerId] ?? shopPrinters.p3c).bedX} × {(shopPrinters[pricing.printerId] ?? shopPrinters.p3c).bedY} ×{" "}
+          {(shopPrinters[pricing.printerId] ?? shopPrinters.p3c).bedZ} mm. This is the only active printer. Customers do not pick a machine.
         </p>
       </div>
       <p className="text-sm text-muted-foreground md:col-span-2">

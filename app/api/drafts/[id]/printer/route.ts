@@ -6,7 +6,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   return handle(async () => {
     const { id } = await context.params;
     const body = (await request.json()) as { printerId?: string };
-    if (!isShopPrinterId(body.printerId)) throw new HttpError(400, "Pick the H3C or the P3C.");
+    if (!isShopPrinterId(body.printerId)) throw new HttpError(400, "That printer is not active in this shop.");
     return Response.json(await retargetDraft(id, body.printerId));
   });
 }
