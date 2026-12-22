@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { formatMoney } from "@/lib/pricing";
 
 type PublicOrder = {
@@ -9,25 +10,28 @@ type PublicOrder = {
   status: string;
   modelName: string;
   quote: { totalCents: number; colors: number; grams: number };
-  customer: { name: string; contact: string };
+  customer: { name: string; contact?: string };
   tracking: string | null;
   payment: { provider: string; note?: string };
   error?: string;
 };
 
 export function OrderStatus({ id }: { id: string }) {
+  const params = useSearchParams();
   const [order, setOrder] = useState<PublicOrder | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch(`/api/orders/${id}`)
+    const token = params.get("token") || sessionStorage.getItem(`order-token-${id}`) || "";
+    const query = token ? `?token=${encodeURIComponent(token)}` : "";
+    fetch(`/api/orders/${id}${query}`)
       .then(async (response) => {
         const data = (await response.json()) as PublicOrder;
         if (!response.ok) throw new Error(data.error || "That order was not found.");
         setOrder(data);
       })
       .catch((err: Error) => setError(err.message));
-  }, [id]);
+  }, [id, params]);
 
   if (error) return <main className="mx-auto max-w-xl px-4 py-16 text-destructive">{error}</main>;
   if (!order) return <main className="mx-auto max-w-xl px-4 py-16 text-muted-foreground">Looking up the order…</main>;
@@ -54,7 +58,8 @@ export function OrderStatus({ id }: { id: string }) {
           {order.payment.note ? ` · ${order.payment.note}` : ""}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          {order.customer.name} · {order.customer.contact}
+          {order.customer.name}
+          {order.customer.contact ? ` · ${order.customer.contact}` : ""}
         </p>
         {order.tracking && <p className="mt-2 text-sm">Tracking {order.tracking}</p>}
       </div>

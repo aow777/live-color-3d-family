@@ -57,10 +57,12 @@ export function CheckoutForm({ id }: { id: string }) {
           oversizedAck: ack,
         }),
       });
-      const data = (await response.json()) as { orderId?: string; error?: string };
+      const data = (await response.json()) as { orderId?: string; viewToken?: string; error?: string };
       if (response.status === 409) throw new Error(data.error || "The quote changed.");
       if (!response.ok || !data.orderId) throw new Error(data.error || "The order didn't save.");
-      router.push(`/order/${data.orderId}`);
+      if (data.viewToken) sessionStorage.setItem(`order-token-${data.orderId}`, data.viewToken);
+      const token = data.viewToken ? `?token=${encodeURIComponent(data.viewToken)}` : "";
+      router.push(`/order/${data.orderId}${token}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The order didn't save.");
       setBusy(false);

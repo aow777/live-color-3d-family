@@ -3,7 +3,7 @@ import { passwordsMatch, readAdminToken, signAdminToken } from "./ids";
 
 export const ADMIN_COOKIE = "stlwkr_admin";
 
-const failures = new Map<string, { count: number; since: number }>();
+let failures = { count: 0, since: 0 };
 
 export function adminPassword(): string | null {
   const password = process.env.ADMIN_PASSWORD?.trim() ?? "";
@@ -32,19 +32,16 @@ export function loginAdmin(request: NextRequest, password: string): NextResponse
   if (!expected) {
     return NextResponse.json({ error: "Set ADMIN_PASSWORD (8+ characters) before opening the shop desk." }, { status: 503 });
   }
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const now = Date.now();
-  const row = failures.get(ip);
-  if (row && now - row.since < 10 * 60 * 1000 && row.count >= 8) {
+  if (failures.count >= 8 && now - failures.since < 10 * 60 * 1000) {
     return NextResponse.json({ error: "Too many sign-in attempts. Wait a few minutes." }, { status: 429 });
   }
   if (!passwordsMatch(password, expected)) {
-    const current = row && now - row.since < 10 * 60 * 1000 ? row : { count: 0, since: now };
-    current.count += 1;
-    failures.set(ip, current);
+    if (!failures.count || now - failures.since >= 10 * 60 * 1000) failures = { count: 0, since: now };
+    failures.count += 1;
     return NextResponse.json({ error: "That password doesn't match." }, { status: 401 });
   }
-  failures.delete(ip);
+  failures = { count: 0, since: 0 };
   const response = NextResponse.json({ ok: true });
   response.cookies.set(ADMIN_COOKIE, signAdminToken(expected, now + 1000 * 60 * 60 * 24 * 14), {
     httpOnly: true,

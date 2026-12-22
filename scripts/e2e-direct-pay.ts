@@ -1,6 +1,6 @@
 /**
  * Direct-pay walk: quote a painted CMYKW mesh, submit Pay William directly, check the shop desk and 3MF download.
- * Usage: ADMIN_PASSWORD=family-test-admin npx tsx scripts/e2e-direct-pay.ts http://127.0.0.1:47231
+ * Usage: set ADMIN_PASSWORD, then run npx tsx scripts/e2e-direct-pay.ts http://127.0.0.1:47231
  */
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -13,7 +13,8 @@ import JSZip from "jszip";
 
 async function main() {
   const base = process.argv[2] || "http://127.0.0.1:47231";
-  const password = process.env.ADMIN_PASSWORD || "family-test-admin";
+  const password = process.env.ADMIN_PASSWORD?.trim() ?? "";
+  if (password.length < 8) throw new Error("Set ADMIN_PASSWORD to 8 or more characters before running this script.");
 
   async function json(path: string, init?: RequestInit) {
     const response = await fetch(base + path, init);
@@ -91,10 +92,15 @@ async function main() {
   });
   assert.equal(orderRes.response.status, 200, JSON.stringify(orderRes.data));
   const orderId = String(orderRes.data.orderId);
+  const viewToken = String(orderRes.data.viewToken ?? "");
 
-  const status = await json(`/api/orders/${orderId}`);
+  const bare = await json(`/api/orders/${orderId}`);
+  assert.equal(bare.response.status, 200);
+  assert.equal(bare.data.status, "submitted");
+  assert.equal((bare.data.customer as { contact?: string }).contact, undefined);
+  const status = await json(`/api/orders/${orderId}?token=${encodeURIComponent(viewToken)}`);
   assert.equal(status.response.status, 200);
-  assert.equal(status.data.status, "submitted");
+  assert.equal((status.data.customer as { contact?: string }).contact, "ada@example.com");
 
   const file = await fetch(`${base}/api/orders/${orderId}/file?token=${encodeURIComponent("")}`);
   assert.equal(file.status, 401);

@@ -1,10 +1,12 @@
 import { handle, HttpError } from "@/lib/http";
+import { takeRateLimit } from "@/lib/rate-limit";
 import { createDraft } from "@/lib/store";
 import { parse3mf, assertMeshLimits } from "@/lib/threemf";
 import { meshStats } from "@/lib/mesh";
 
 export async function POST(request: Request) {
   return handle(async () => {
+    takeRateLimit("drafts", 40, 10 * 60 * 1000);
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) throw new HttpError(400, "The painted 3MF is missing.");

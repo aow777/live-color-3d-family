@@ -19,6 +19,6 @@ export async function POST(request: Request) {
       oversizedAck: Boolean(body.oversizedAck),
     });
     await notifyPaid(order.id, requestOrigin(request));
-    return Response.json({ orderId: order.id, next: "order" });
+    return Response.json({ orderId: order.id, viewToken: order.fileToken, next: "order" });
   });
 }

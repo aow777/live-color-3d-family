@@ -317,19 +317,42 @@ function collectMeshes(xml: string, positions: number[], indices: number[], pain
   }
 }
 
+const MAX_ZIP_ENTRIES = 64;
+const MAX_ZIP_ENTRY_BYTES = 8 * 1024 * 1024;
+const MAX_ZIP_TOTAL_BYTES = 32 * 1024 * 1024;
+
+function zipEntrySize(file: JSZip.JSZipObject): number {
+  const data = (file as JSZip.JSZipObject & { _data?: { uncompressedSize?: number } })._data;
+  return typeof data?.uncompressedSize === "number" ? data.uncompressedSize : 0;
+}
+
+async function readZipText(file: JSZip.JSZipObject, budget: { used: number }): Promise<string> {
+  const declared = zipEntrySize(file);
+  if (declared > MAX_ZIP_ENTRY_BYTES) throw new Error("This 3MF expands too far to open safely.");
+  const bytes = await file.async("uint8array");
+  if (bytes.byteLength > MAX_ZIP_ENTRY_BYTES) throw new Error("This 3MF expands too far to open safely.");
+  budget.used += bytes.byteLength;
+  if (budget.used > MAX_ZIP_TOTAL_BYTES) throw new Error("This 3MF expands too far to open safely.");
+  return new TextDecoder().decode(bytes);
+}
+
 export async function parse3mf(bytes: ArrayBuffer | Uint8Array): Promise<ParsedModel> {
   const zip = await JSZip.loadAsync(bytes);
+  const entries = Object.values(zip.files).filter((file) => !file.dir);
+  if (entries.length > MAX_ZIP_ENTRIES) throw new Error("This 3MF has too many files inside.");
+  let declaredTotal = 0;
+  for (const file of entries) {
+    const size = zipEntrySize(file);
+    if (size > MAX_ZIP_ENTRY_BYTES) throw new Error("This 3MF expands too far to open safely.");
+    declaredTotal += size;
+  }
+  if (declaredTotal > MAX_ZIP_TOTAL_BYTES) throw new Error("This 3MF expands too far to open safely.");
+  const budget = { used: 0 };
   const models: { name: string; xml: string }[] = [];
-  const reads: Promise<void>[] = [];
-  zip.forEach((name, file) => {
-    if (!name.toLowerCase().endsWith(".model") || file.dir) return;
-    reads.push(
-      file.async("string").then((xml) => {
-        models.push({ name, xml });
-      }),
-    );
-  });
-  await Promise.all(reads);
+  for (const [name, file] of Object.entries(zip.files)) {
+    if (!name.toLowerCase().endsWith(".model") || file.dir) continue;
+    models.push({ name, xml: await readZipText(file, budget) });
+  }
   if (!models.length) throw new Error("This 3MF has no 3D model.");
   const positions: number[] = [];
   const indices: number[] = [];
@@ -342,7 +365,7 @@ export async function parse3mf(bytes: ArrayBuffer | Uint8Array): Promise<ParsedM
   const settingsFile = zip.file("Metadata/project_settings.config");
   if (settingsFile) {
     try {
-      const parsed = JSON.parse(await settingsFile.async("string")) as {
+      const parsed = JSON.parse(await readZipText(settingsFile, budget)) as {
         filament_colour?: string[];
         filament_settings_id?: string[];
         filament_is_mixed?: string[];

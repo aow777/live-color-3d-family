@@ -1,10 +1,12 @@
 import { handle, HttpError } from "@/lib/http";
+import { takeRateLimit } from "@/lib/rate-limit";
 import { createUpload } from "@/lib/store";
 import { inspectModel } from "@/lib/validate-model";
 import { readUpload } from "@/lib/store";
 
 export async function POST(request: Request) {
   return handle(async () => {
+    takeRateLimit("uploads", 40, 10 * 60 * 1000);
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) throw new HttpError(400, "Choose an STL or 3MF.");
