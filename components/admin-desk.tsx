@@ -302,7 +302,7 @@ function PaletteEditor() {
         }
       }}
     >
-      <p className="text-sm text-muted-foreground">This family copy paints only with Bambu PLA Palette CMYKW: Cyan, Magenta, Yellow, Key, and White. Full Spectrum mixing still builds extra colors from those five spools.</p>
+      <p className="text-sm text-muted-foreground">This family copy paints only with Bambu PLA Palette CMYKW: Cyan, Magenta, Yellow, Key, and White. Bambu Studio mixing builds extra colors from those five spools.</p>
       {palette.map((filament, index) => (
         <div key={index} className="glass grid gap-2 rounded-2xl p-3 sm:grid-cols-[auto_1fr_8rem_1fr_auto] sm:items-center">
           <span className="size-8 rounded-full border border-white/20" style={{ background: filament.hex }} />

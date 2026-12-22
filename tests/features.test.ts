@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mixLerp, measuredMix, paletteSwatches, predictMix } from "../lib/mixer";
+import { measuredMix, paletteSwatches, previewMix } from "../lib/mixer";
 import { addMix, pointInPolygon, shadeBand, shadeRamp } from "../lib/mixes";
 import { paintGradient, paintSoft } from "../lib/mesh";
 import { buildPainted3mf } from "../lib/threemf";
@@ -15,15 +15,10 @@ const stock: Filament[] = [
   { name: "White", hex: "#FFFFFF", line: "PLA Palette" },
 ];
 
-test("FilamentMixer turns blue and yellow into green", () => {
-  const green = mixLerp([0, 33, 133], [252, 211, 0], 0.5);
-  assert.deepEqual(green, [47, 141, 56]);
-});
-
 test("Bambu measured mixes are used when the CMYKW spools match the table", () => {
   const color = measuredMix(["#0090DA", "#FFFFFF"], [50, 50]);
   assert.equal(color, "#2AAAD2");
-  assert.notEqual(predictMix(["#0090DA", "#FFFFFF"], [50, 50]), "");
+  assert.equal(previewMix(["#0090DA", "#FFFFFF"], [50, 50]), "#2AAAD2");
 });
 
 test("Bambu CMYKW refuses a fourth spool in one mix and still mixes three", () => {

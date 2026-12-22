@@ -35,31 +35,6 @@ function repeat(count: number, value: string): string[] {
   return Array.from({ length: count }, () => value);
 }
 
-function padToolchanger(packed: { paint: Uint8Array; filaments: Filament[] }) {
-  const physical = packed.filaments.filter((filament) => !filament.mixed);
-  const mixes = packed.filaments.filter((filament) => filament.mixed);
-  const heads = physical.slice(0, 4);
-  while (heads.length < 4) {
-    heads.push({ name: "Empty head", hex: "#FFFFFF", line: "PLA", mixed: false });
-  }
-  const shift = 4 - physical.length;
-  const paint = packed.paint.slice();
-  if (shift > 0) {
-    const physicalCount = physical.length;
-    for (let i = 0; i < paint.length; i++) {
-      if (paint[i] > physicalCount) paint[i] += shift;
-    }
-  }
-  const filaments = [
-    ...heads,
-    ...mixes.map((mix) => ({
-      ...mix,
-      components: (mix.components ?? []).map((slot) => (slot <= physical.length ? slot : slot)),
-    })),
-  ];
-  return { paint, filaments };
-}
-
 function ratioList(filament: Filament): string {
   const percents = filament.percents ?? [];
   const sum = percents.reduce((total, value) => total + value, 0) || 1;
@@ -107,29 +82,6 @@ function projectSettings(
   };
   void mode;
   return JSON.stringify(settings, null, 2);
-}
-
-function toolchangerRows(filaments: Filament[]): string {
-  const heads = filaments.filter((filament) => !filament.mixed);
-  const idOf = new Map(heads.map((_, index) => [index + 1, index + 1]));
-  return filaments
-    .filter((filament) => filament.mixed)
-    .map((filament, index) => {
-      const ids = (filament.components ?? []).map((slot) => idOf.get(slot) ?? slot);
-      const percents = normalizeShare(filament.percents ?? ids.map(() => 1));
-      const tail = `,z0,xa0,xb0,d0,o0,u${index + 1},cm0`;
-      if (ids.length === 2) return `${ids[0]},${ids[1]},1,1,${percents[1]},0,g,w,m2${tail}`;
-      return `${ids[0] ?? 1},${ids[1] ?? 1},1,1,50,0,g${ids.join("")},w${percents.join("/")},m0${tail}`;
-    })
-    .join(";");
-}
-
-function normalizeShare(values: number[]): number[] {
-  const sum = values.reduce((total, value) => total + value, 0) || 1;
-  const shares = values.map((value) => Math.round((100 * value) / sum));
-  const drift = 100 - shares.reduce((total, value) => total + value, 0);
-  if (shares.length) shares[0] += drift;
-  return shares;
 }
 
 function modelSettings(name: string, triangles: number, filamentCount: number): string {

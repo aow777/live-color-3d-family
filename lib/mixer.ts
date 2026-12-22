@@ -1,31 +1,8 @@
-import mixerModel from "./data/filament-mixer.json";
 import measuredTable from "./data/bambu-measured-mixes.json";
 import { hexToRgb } from "./color";
 
 type Anchor = number[];
 const measured = measuredTable as Record<string, Anchor[]>;
-const powers = mixerModel.powers;
-const coef = mixerModel.coef;
-const intercept = mixerModel.intercept;
-
-/** FilamentMixer pairwise blend. t is the share of the second color, 0..1. */
-export function mixLerp(first: number[], second: number[], t: number): number[] {
-  if (t <= 0) return first.slice();
-  if (t >= 1) return second.slice();
-  const input = [first[0], first[1], first[2], second[0], second[1], second[2], t];
-  const out = [intercept[0], intercept[1], intercept[2]];
-  for (let term = 0; term < 330; term++) {
-    let value = 1;
-    for (let axis = 0; axis < 7; axis++) {
-      const exponent = powers[term * 7 + axis];
-      for (let step = 0; step < exponent; step++) value *= input[axis];
-    }
-    out[0] += value * coef[term * 3];
-    out[1] += value * coef[term * 3 + 1];
-    out[2] += value * coef[term * 3 + 2];
-  }
-  return out.map((channel) => Math.max(0, Math.min(255, Math.trunc(channel))));
-}
 
 export function rgbToHex(rgb: number[]): string {
   return (
@@ -122,32 +99,22 @@ export function measuredMix(hexes: string[], weights: number[]): string | null {
   return labToHex(l / weight, a / weight, b / weight);
 }
 
-/** Fold colors one after another, the way Full Spectrum previews a mix of any length. */
-export function predictMix(hexes: string[], weights: number[]): string {
-  let acc = 0;
-  let color = [128, 128, 128];
-  for (let i = 0; i < hexes.length; i++) {
-    const weight = weights[i];
-    if (!(weight > 0)) continue;
-    if (!acc) {
-      color = hexToRgb(hexes[i]);
-      acc = weight;
-    } else {
-      const total = acc + weight;
-      color = mixLerp(color, hexToRgb(hexes[i]), weight / total);
-      acc = total;
-    }
-  }
-  return rgbToHex(color);
+function averageMix(hexes: string[], weights: number[]): string {
+  const total = weights.reduce((sum, value) => sum + Math.max(0, value), 0) || 1;
+  const rgb = [0, 0, 0];
+  hexes.forEach((hex, index) => {
+    const share = Math.max(0, weights[index] ?? 0) / total;
+    const channels = hexToRgb(hex);
+    rgb[0] += channels[0] * share;
+    rgb[1] += channels[1] * share;
+    rgb[2] += channels[2] * share;
+  });
+  return rgbToHex(rgb.map((channel) => Math.round(channel)));
 }
 
-/** Measured table first for 2–3 Bambu colors, otherwise the MIT predictor. */
-export function previewMix(hexes: string[], weights: number[], preferMeasured: boolean): string {
-  if (preferMeasured) {
-    const measuredColor = measuredMix(hexes, weights);
-    if (measuredColor) return measuredColor;
-  }
-  return predictMix(hexes, weights);
+/** Bambu measured mixes first. A recipe outside the table falls back to a plain weighted average. */
+export function previewMix(hexes: string[], weights: number[]): string {
+  return measuredMix(hexes, weights) ?? averageMix(hexes, weights);
 }
 
 export type GalleryMix = {
@@ -157,16 +124,8 @@ export type GalleryMix = {
   measured: boolean;
 };
 
-/** Mixes a customer can start from: Bambu's measurements when the spools match, otherwise predictions. */
-export function galleryFor(physical: { slot: number; hex: string }[], mode: "bambu" | "toolchanger"): GalleryMix[] {
-  if (mode === "bambu") {
-    const measuredMixes = measuredGallery(physical);
-    if (measuredMixes.length) return measuredMixes;
-  }
-  return predictedGallery(physical);
-}
-
-function measuredGallery(physical: { slot: number; hex: string }[]): GalleryMix[] {
+/** Mixes a customer can start from: Bambu Studio's measured CMYKW recipes. */
+export function galleryFor(physical: { slot: number; hex: string }[]): GalleryMix[] {
   const byHex = new Map<string, number[]>();
   for (const spool of physical) {
     const hex = spool.hex.toUpperCase();
@@ -187,42 +146,6 @@ function measuredGallery(physical: { slot: number; hex: string }[]): GalleryMix[
         color: String(anchor[hexes.length + 3]),
         measured: true,
       });
-    }
-  }
-  return out;
-}
-
-function predictedGallery(physical: { slot: number; hex: string }[]): GalleryMix[] {
-  const out: GalleryMix[] = [];
-  const push = (spools: { slot: number; hex: string }[], percents: number[]) => {
-    out.push({
-      slots: spools.map((spool) => spool.slot),
-      percents,
-      color: predictMix(
-        spools.map((spool) => spool.hex),
-        percents,
-      ),
-      measured: false,
-    });
-  };
-  for (let i = 0; i < physical.length; i++) {
-    for (let j = i + 1; j < physical.length; j++) {
-      for (let share = 10; share <= 90; share += 10) push([physical[i], physical[j]], [share, 100 - share]);
-    }
-  }
-  const triples = [
-    [60, 20, 20],
-    [20, 60, 20],
-    [20, 20, 60],
-    [40, 40, 20],
-    [40, 20, 40],
-    [20, 40, 40],
-  ];
-  for (let i = 0; i < physical.length; i++) {
-    for (let j = i + 1; j < physical.length; j++) {
-      for (let k = j + 1; k < physical.length; k++) {
-        for (const split of triples) push([physical[i], physical[j], physical[k]], split);
-      }
     }
   }
   return out;

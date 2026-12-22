@@ -42,7 +42,7 @@ function bestPair(hex: string, physical: { slot: number; hex: string }[], mode: 
     for (let j = i + 1; j < physical.length; j++) {
       for (let share = 10; share <= 90; share += 10) {
         const percents = [share, 100 - share];
-        const color = previewMix([physical[i].hex, physical[j].hex], percents, mode === "bambu");
+        const color = previewMix([physical[i].hex, physical[j].hex], percents);
         const score = distance(hex, color);
         if (!best || score < best.distance) {
           best = { slots: [physical[i].slot, physical[j].slot], percents, color, distance: score };

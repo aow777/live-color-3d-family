@@ -41,15 +41,14 @@ test("the family rack is Bambu PLA Palette CMYKW only", () => {
   );
 });
 
-test("Full Spectrum mixing still builds CMYKW gallery colors", () => {
-  const gallery = galleryFor(
-    CMYKW_PALETTE.map((filament, index) => ({ slot: index + 1, hex: filament.hex })),
-    "bambu",
-  );
+test("Bambu measured mixing still builds CMYKW gallery colors", () => {
+  const gallery = galleryFor(CMYKW_PALETTE.map((filament, index) => ({ slot: index + 1, hex: filament.hex })));
   assert.ok(gallery.length > 20);
-  assert.ok(gallery.some((mix) => mix.measured));
+  assert.ok(gallery.every((mix) => mix.measured));
 });
 
-test("Snapmaker U1 is not a shop printer", () => {
+test("the shop printer list stays on Bambu machines", () => {
   assert.equal(isShopPrinterId("u1"), false);
+  assert.equal(isShopPrinterId("h3c"), true);
+  assert.equal(isShopPrinterId("p3c"), true);
 });

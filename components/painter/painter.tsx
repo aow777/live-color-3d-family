@@ -392,10 +392,7 @@ export function Painter() {
   const limits = mixLimits(mode, printerId);
   const chosen = shopPrinter(printerId);
   const physical = palette.map((filament, index) => ({ filament, slot: index + 1 })).filter((item) => !item.filament.mixed);
-  const gallery = galleryFor(
-    physical.map((item) => ({ slot: item.slot, hex: item.filament.hex })),
-    mode,
-  ).slice(0, 24);
+  const gallery = galleryFor(physical.map((item) => ({ slot: item.slot, hex: item.filament.hex }))).slice(0, 24);
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-background text-foreground">
@@ -450,7 +447,7 @@ export function Painter() {
         ))}
         <p className="text-[11px] text-muted-foreground">{chosen.blurb}</p>
         <p className="font-mono text-[10px] tracking-[0.18em] text-primary">SLICER</p>
-        <Button type="button" variant="default" className="h-9">Bambu Studio · Full Spectrum</Button>
+        <Button type="button" variant="default" className="h-9">Bambu Studio</Button>
         <p className="text-[11px] text-muted-foreground">
           {`${chosen.name}: ${limits.maxPhysical} spools, ${limits.maxMixes} mixes, 2 or 3 CMYKW spools each. Bed ${chosen.bedX} × ${chosen.bedY} × ${chosen.bedZ} mm.`}
         </p>

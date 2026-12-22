@@ -43,6 +43,6 @@ Checkout collects name, phone or email, notes, and an optional payment-method no
 
 ## Tests
 
-`npm test` covers paint codes, mesh volume, quoting, 3MF round-trip, Bambu-only printers, the CMYKW rack, and the direct-pay customer form.
+`npm test` covers paint codes, mesh volume, quoting, 3MF round-trip, Bambu-only printers, the CMYKW rack, the direct-pay customer form, and a scan that the shop stays on the Bambu system only.
 
 An end-to-end direct-pay run is `npx tsx scripts/e2e-direct-pay.ts http://127.0.0.1:PORT` while the app is running with `ADMIN_PASSWORD` set.

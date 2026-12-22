@@ -1,6 +1,6 @@
 import type { ShopPrinterId } from "./printers";
 
-export type PrinterMode = "bambu" | "toolchanger";
+export type PrinterMode = "bambu";
 
 export type Filament = {
   name: string;

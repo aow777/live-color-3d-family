@@ -44,7 +44,7 @@ export function addMix(
   }
   const percents = normalizePercents(rawPercents);
   const hexes = unique.map((slot) => palette[slot - 1].hex);
-  const color = previewMix(hexes, percents, true);
+  const color = previewMix(hexes, percents);
   const filament: Filament = {
     name: mixName(palette, unique, percents),
     hex: color,
