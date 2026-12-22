@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Cyan",
+    "hex": "#0090DA",
+    "line": "PLA Palette"
+  },
+  {
+    "name": "Magenta",
+    "hex": "#E24585",
+    "line": "PLA Palette"
+  },
+  {
+    "name": "Yellow",
+    "hex": "#FCE300",
+    "line": "PLA Palette"
+  },
+  {
+    "name": "Key",
+    "hex": "#000000",
+    "line": "PLA Palette"
+  },
+  {
+    "name": "White",
+    "hex": "#FFFFFF",
+    "line": "PLA Palette"
+  }
+]
