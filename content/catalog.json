@@ -1,0 +1,20 @@
+[
+  {
+    "id": "example-coin",
+    "name": "Example coin",
+    "blurb": "Example page, not a finished Live Color 3D design. A thick disc for trying the crayons before William adds his own pages.",
+    "example": true,
+    "published": true,
+    "storage": "seed",
+    "filename": "example-coin.stl"
+  },
+  {
+    "id": "example-star",
+    "name": "Example star",
+    "blurb": "Example page, not a finished Live Color 3D design. A low star for trying fill and a second color.",
+    "example": true,
+    "published": true,
+    "storage": "seed",
+    "filename": "example-star.stl"
+  }
+]
